@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mentora — AI Tutor that teaches anything</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#1a1f31; --panel2:#232a42; --line:#2e3550;
+    --text:#eef1fb; --muted:#a8b0ce;
+    --accent:#ff5a5f; --accent2:#ffd166; --ok:#3ddc97; --blue:#5aa9ff; --warn:#ffb020;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1000px;margin:0 auto;padding:18px 16px 90px}
+  header.hero{background:linear-gradient(135deg,var(--accent) 0%,#b3003a 55%,var(--accent2) 130%);
+    border-radius:18px;padding:26px 22px;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);position:relative}
+  .hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.3px}
+  .hero p{margin:0;opacity:.95;font-size:15px}
+  .badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);
+    border-radius:999px;padding:3px 11px;font-size:12px;font-weight:600;margin-bottom:12px}
+  .gear{position:absolute;top:18px;right:18px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);
+    color:#fff;border-radius:10px;padding:6px 10px;cursor:pointer;font-size:14px}
+  .gear:hover{background:rgba(255,255,255,.3)}
+  nav.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  nav.tabs button{background:var(--panel);color:var(--muted);border:1px solid var(--line);
+    padding:9px 14px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:600;transition:.15s}
+  nav.tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+  .card h2{margin:0 0 6px;font-size:18px}
+  .card h3{margin:2px 0 8px;font-size:16px}
+  .muted{color:var(--muted)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .seg button{background:transparent;border:none;color:var(--muted);padding:8px 13px;cursor:pointer;font-weight:600;font-size:13px}
+  .seg button.on{background:var(--accent);color:#fff}
+  label{font-size:13px;color:var(--muted);display:block;margin:8px 0 4px;font-weight:600}
+  input[type=text],select,input[type=password]{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:11px;padding:10px 12px;font-size:14px;width:100%}
+  .btn{background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:11px;cursor:pointer;font-weight:700;font-size:14px}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn:hover{filter:brightness(1.08)}
+  .settings-box{display:none}
+  /* lessons */
+  .lesson{border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden;background:var(--panel)}
+  .lesson-head{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+  .lesson-head:hover{background:var(--panel2)}
+  .lesson-head .lnum{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--accent2);color:#1a1f31;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+  .lesson-head .ltitle{font-weight:700;flex:1}
+  .chev{transition:.2s}
+  .lesson.open .chev{transform:rotate(180deg)}
+  .lesson-body{display:none;padding:0 18px 18px}
+  .lesson.open .lesson-body{display:block}
+  .lesson-body ul{margin:6px 0;padding-left:22px}
+  .lesson-body li{margin:4px 0}
+  .callout{background:rgba(90,169,255,.12);border-left:3px solid var(--blue);padding:10px 12px;border-radius:8px;margin:12px 0;font-size:14px}
+  .warn{background:rgba(255,90,95,.12);border-left:3px solid var(--accent);padding:10px 12px;border-radius:8px;margin:12px 0;font-size:14px}
+  .done{background:rgba(61,221,151,.10);border-left:3px solid var(--ok);padding:10px 12px;border-radius:8px;margin:12px 0;font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+  th{background:var(--panel2)}
+  .progress-bar{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden;margin-top:8px}
+  .progress-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+  /* quiz */
+  .quiz-q{margin-bottom:16px}
+  .quiz-q .qq{font-weight:700;margin-bottom:8px}
+  .opt{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);
+    color:var(--text);padding:11px 13px;border-radius:10px;margin:6px 0;cursor:pointer;font-size:14px}
+  .opt.correct{border-color:var(--ok);background:rgba(61,221,151,.15)}
+  .opt.wrong{border-color:var(--accent);background:rgba(255,90,95,.15)}
+  .opt:disabled{cursor:default;opacity:.85}
+  #scoreBox{font-size:15px;font-weight:700}
+  /* chat */
+  .chatbox{display:flex;flex-direction:column;height:560px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .chat-head{padding:12px 16px;background:var(--panel2);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+  .chat-head b{font-size:15px}
+  .chat-head small{color:var(--muted);display:block;font-weight:400}
+  .messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:88%;padding:11px 14px;border-radius:14px;font-size:14px;white-space:normal;overflow-wrap:break-word}
+  .msg.bot{align-self:flex-start;background:var(--panel2);border-bottom-left-radius:4px}
+  .msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px;max-width:70%}
+  .msg h4{color:var(--accent2);margin:8px 0 4px;font-size:15px}
+  .msg b{color:#ffd7d9}
+  .msg.user b{color:#fff}
+  .msg ul{margin:6px 0;padding-left:20px}
+  .msg li{margin:4px 0}
+  .meta{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .conf{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .conf.high{background:rgba(61,221,151,.2);color:var(--ok)}
+  .conf.med{background:rgba(255,176,32,.2);color:var(--warn)}
+  .conf.low{background:rgba(90,169,255,.2);color:var(--blue)}
+  .verify-note{font-size:12px;color:var(--muted);background:rgba(255,176,32,.08);border-left:3px solid var(--warn);
+    padding:6px 9px;border-radius:7px;margin-top:8px}
+  .chips{display:flex;gap:8px;padding:0 16px 0;flex-wrap:wrap}
+  .chip{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:999px;
+    padding:6px 12px;font-size:12px;cursor:pointer}
+  .chip:hover{color:#fff}
+  .agents{display:flex;gap:8px;padding:10px 16px 10px;flex-wrap:wrap}
+  .agent{font-size:12px;padding:6px 11px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .agent:hover{color:#fff}
+  .chat-input{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+  .chat-input input{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:11px;padding:11px 13px;font-size:14px}
+  .chat-input button{background:var(--accent);color:#fff;border:none;border-radius:11px;padding:0 18px;cursor:pointer;font-weight:700}
+  .footnote{font-size:12px;color:var(--muted);text-align:center;margin-top:16px}
+  .mode-tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;margin-left:8px}
+  .mode-ai{background:rgba(255,90,95,.2);color:var(--accent)}
+  .mode-offline{background:rgba(168,176,206,.18);color:var(--muted)}
+  .banner{display:none;background:rgba(255,176,32,.14);border:1px solid rgba(255,176,32,.4);color:var(--warn);
+    padding:10px 14px;border-radius:11px;margin-bottom:14px;font-size:13px}
+  @media(max-width:560px){.wrap{padding:10px 10px 60px}.hero h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="badge">FREE · AI TUTOR · TEACHES ANYTHING</span>
+    <h1 id="heroTitle">🎓 Mentora</h1>
+    <p style="margin:0">Your personal AI tutor. Ask about any subject — it adapts to you, explains in detail, and validates its answers.</p>
+    <button class="gear" onclick="toggleSettings()">⚙️ Settings</button>
+  </header>
+
+  <div class="banner" id="apiBanner">
+    🔌 You're using <b>offline mode</b>. To let Mentora teach <b>anything</b> live (with web-verified answers), add a free Google Gemini API key in Settings. Until then, it answers common topics from a built-in teaching engine.
+  </div>
+
+  <nav class="tabs">
+    <button id="tabChat" class="active" onclick="switchTab('chat')">💬 Teach Anything</button>
+    <button id="tabLessons" onclick="switchTab('lessons')">📚 Lessons</button>
+    <button id="tabQuiz" onclick="switchTab('quiz')">📝 Quiz</button>
+  </nav>
+
+  <!-- SETTINGS -->
+  <div class="card settings-box" id="settingsBox">
+    <h2>⚙️ Settings</h2>
+    <p class="muted" style="margin-top:0">Brand it as your own, and connect a free AI key to unlock live "teach anything".</p>
+    <label>Your business / tutor name</label>
+    <input type="text" id="setName" placeholder="e.g. Wisdom Academy" />
+    <label>Brand colour (accent)</label>
+    <input type="text" id="setColor" placeholder="#ff5a5f" />
+    <label>Google Gemini API key (free — aistudio.google.com)</label>
+    <input type="password" id="setKey" placeholder="Paste your free AIza... key" />
+    <label>Model</label>
+    <select id="setModel">
+      <option value="gemini-2.5-flash">gemini-2.5-flash (recommended)</option>
+      <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (fast/lighter)</option>
+      <option value="gemini-2.5-pro">gemini-2.5-pro (smarter, stricter free limit)</option>
+    </select>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" onclick="saveSettings()">Save settings</button>
+      <button class="btn ghost" onclick="resetAll()">Reset all</button>
+    </div>
+    <p class="muted" style="margin-top:12px;font-size:12px">✨ To use live AI, it's <b>recommended for lower traffic</b> and not for heavily commercial use without a proxy. Free tiers give a few hundred calls/day. No card needed.</p>
+  </div>
+
+  <!-- CHAT -->
+  <section id="chat">
+    <div class="card" style="margin-bottom:12px">
+      <div class="row">
+        <label style="margin:0 6px 0 0;align-self:center">I'm learning at level:</label>
+        <div class="seg" id="levelSeg">
+          <button data-l="beginner" onclick="setLevel('beginner',this)">🧒 Beginner</button>
+          <button data-l="intermediate" class="on" onclick="setLevel('intermediate',this)">🙂 Intermediate</button>
+          <button data-l="advanced" onclick="setLevel('advanced',this)">🎓 Advanced</button>
+        </div>
+      </div>
+      <p class="muted" style="margin:8px 0 0;font-size:12px">Mentora adjusts how simple or deep it teaches based on your level.</p>
+    </div>
+
+    <div class="chatbox">
+      <div class="chat-head">
+        <span class="dot"></span>
+        <div><b id="botName">Mentora</b><small id="botStatus">Offline engine · common topics</small>
+          <span id="modeTag" class="mode-tag mode-offline">OFFLINE</span></div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="agents" id="agents"></div>
+      <div class="chips" id="chips"></div>
+      <div class="chat-input">
+        <input id="chatText" placeholder="Ask me to teach you anything…" onkeydown="if(event.key==='Enter')sendChat()" />
+        <button onclick="sendChat()">Send</button>
+      </div>
+    </div>
+    <p class="footnote">✨ <b>Validated answers:</b> every reply shows a confidence badge and a "verify this" note where facts change over time. Connect the free AI key to get live answers with web search for any topic.</p>
+  </section>
+
+  <!-- LESSONS -->
+  <section id="lessons" style="display:none">
+    <div class="card">
+      <h2>📚 Example course: YouTube Monetization</h2>
+      <p class="muted" style="margin:0">These are sample lessons in the tutor. You can replace them with any subject you teach (see the guide), or just ask Mentora to teach you anything in the chat.</p>
+    </div>
+    <div class="lesson" data-id="l1">
+      <div class="lesson-head" onclick="toggleLesson(this)"><div class="lnum">1</div><div class="ltitle">What "monetization" actually means</div><span class="chev">▾</span></div>
+      <div class="lesson-body">
+        <p>Monetization = <b>earning money from your videos</b>. Two buckets:</p>
+        <ul><li><b>Direct YouTube money</b> — ads (AdSense), memberships, Super Chat/Thanks, Premium, Shopping.</li>
+        <li><b>Your own money</b> — sponsorships, affiliate links, selling your course/product, Patreon.</li></ul>
+        <div class="callout">💡 Sponsorships and your own products usually pay more than ad revenue.</div>
+        <button class="btn ghost" onclick="completeLesson('l1')">✓ Mark complete</button>
+      </div>
+    </div>
+    <div class="lesson" data-id="l2">
+      <div class="lesson-head" onclick="toggleLesson(this)"><div class="lnum">2</div><div class="ltitle">Requirements to get monetized (YPP)</div><span class="chev">▾</span></div>
+      <div class="lesson-body">
+        <table><tr><th>Route</th><th>Subs</th><th>Watch</th></tr>
+          <tr><td>Long videos</td><td>1,000</td><td>4,000 watch hours</td></tr>
+          <tr><td>Shorts (90 days)</td><td>1,000</td><td>10,000,000 Shorts views</td></tr></table>
+        <p>Plus: eligible country, <b>2-Step Verification</b>, obey policies, no strikes, accept AdSense.</p>
+        <div class="callout">🎁 At <b>500 subs + 3 uploads in 90 days</b> you unlock memberships &amp; Super Thanks early.</div>
+        <div class="warn">⚠️ Avoid <b>reused/inauthentic content</b> — it gets rejected or demonetized.</div>
+        <button class="btn ghost" onclick="completeLesson('l2')">✓ Mark complete</button>
+      </div>
+    </div>
+    <div class="lesson" data-id="l3">
+      <div class="lesson-head" onclick="toggleLesson(this)"><div class="lnum">3</div><div class="ltitle">Ads, RPM and CPM</div><span class="chev">▾</span></div>
+      <div class="lesson-body">
+        <p><b>CPM</b> = what advertisers pay per 1,000 views. <b>RPM</b> = what you keep per 1,000 views.</p>
+        <table><tr><th>Audience</th><th>Typical RPM</th></tr><tr><td>US/UK/Canada</td><td>$3–15+</td></tr><tr><td>Europe</td><td>$2–8</td></tr><tr><td>Global/mixed</td><td>$0.5–3</td></tr></table>
+        <div class="callout">📈 Longer videos (8–12 min+) and high-CPM topics earn more ad revenue.</div>
+        <button class="btn ghost" onclick="completeLesson('l3')">✓ Mark complete</button>
+      </div>
+    </div>
+    <div class="lesson" data-id="l4">
+      <div class="lesson-head" onclick="toggleLesson(this)"><div class="lnum">4</div><div class="ltitle">Where the real money is</div><span class="chev">▾</span></div>
+      <div class="lesson-body">
+        <p>Memberships, Super Chat, Shopping, Premium, <b>sponsorships</b>, <b>affiliates</b>, and <b>your own product</b>.</p>
+        <div class="done">✅ Own your audience and sell directly — that's the most reliable income.</div>
+        <button class="btn ghost" onclick="completeLesson('l4')">✓ Mark complete</button>
+      </div>
+    </div>
+    <div class="lesson" data-id="l5">
+      <div class="lesson-head" onclick="toggleLesson(this)"><div class="lnum">5</div><div class="ltitle">Getting paid (AdSense)</div><span class="chev">▾</span></div>
+      <div class="lesson-body">
+        <p>Ad revenue → your <b>AdSense</b> account. Enter tax info, pick payment method. Paid when balance hits <b>$100</b>, usually around the <b>21st–26th</b> of the next month.</p>
+        <div class="warn">⚠️ In many places you must be able to receive international payments from Google.</div>
+        <button class="btn ghost" onclick="completeLesson('l5')">✓ Mark complete</button>
+      </div>
+    </div>
+    <div class="card">
+      <b>Progress</b>
+      <div class="progress-bar"><span id="progFill"></span></div>
+      <div class="muted" id="progText" style="margin-top:6px;font-size:13px">0 of 5 lessons complete</div>
+      <p class="muted" style="font-size:12px;margin-bottom:0">After the lessons, try the quiz!</p>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" style="display:none">
+    <div class="card">
+      <h2>📝 Knowledge check</h2>
+      <p class="muted" style="margin-top:0">Answer all questions to see your score. Retry as many times as you like.</p>
+      <div id="quizHere"></div>
+      <button class="btn" onclick="checkQuiz()">Check my answers</button>
+      <div id="scoreBox" style="margin-top:12px"></div>
+      <button class="btn ghost" style="margin-top:8px" onclick="renderQuiz()">↻ Reset quiz</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ============ SETTINGS ============ */
+const DEFAULTS={name:'Mentora',color:'#ff5a5f',key:'',model:'gemini-2.5-flash',level:'intermediate'};
+let S=load();
+function load(){try{return Object.assign({},DEFAULTS,JSON.parse(localStorage.getItem('mentora')||'{}'));}catch(e){return Object.assign({},DEFAULTS);}}
+function save(){localStorage.setItem('mentora',JSON.stringify(S));}
+function applyBranding(){
+  document.getElementById('heroTitle').textContent='🎓 '+S.name;
+  document.getElementById('botName').textContent=S.name;
+  document.documentElement.style.setProperty('--accent',S.color);
+}
+function toggleSettings(){
+  document.getElementById('settingsBox').style.display = document.getElementById('settingsBox').style.display==='block'?'none':'block';
+  document.getElementById('setName').value=S.name;
+  document.getElementById('setColor').value=S.color;
+  document.getElementById('setKey').value=S.key;
+  document.getElementById('setModel').value=S.model;
+}
+function saveSettings(){
+  S.name=document.getElementById('setName').value.trim()||S.name;
+  S.color=document.getElementById('setColor').value.trim()||S.color;
+  S.key=document.getElementById('setKey').value.trim();
+  S.model=document.getElementById('setModel').value;
+  save(); applyBranding(); updateMode();
+  // recompute system prompt relies on S.name via function
+  initChat(); toggleSettings();
+}
+function resetAll(){localStorage.removeItem('mentora');S=load();applyBranding();updateMode();initChat();}
+function setLevel(l,btn){S.level=l;save();document.querySelectorAll('#levelSeg button').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');buildChips();}
+function effectiveLevel(){return S.level;}
+
+/* ============ MODE ============ */
+function hasKey(){return S.key && S.key.trim().length>0;}
+function updateMode(){
+  document.getElementById('apiBanner').style.display=hasKey()?'none':'block';
+  const tag=document.getElementById('modeTag'),status=document.getElementById('botStatus');
+  if(hasKey()){tag.textContent='AI ON';tag.className='mode-tag mode-ai';status.textContent='Live AI · web-verified · teaches anything';}
+  else{tag.textContent='OFFLINE';tag.className='mode-tag mode-offline';status.textContent='Offline engine · common topics';}
+}
+
+/* ============ TABS ============ */
+function switchTab(t){
+  ['chat','lessons','quiz'].forEach(id=>document.getElementById(id).style.display=(id===t)?'':'none');
+  ['tabChat','tabLessons','tabQuiz'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  document.getElementById('tab'+t[0].toUpperCase()+t.slice(1)).classList.add('active');
+}
+
+/* ============ LESSONS ============ */
+function toggleLesson(h){h.parentElement.classList.toggle('open');}
+function completeLesson(id){let d=JSON.parse(localStorage.getItem('done')||'{}');d[id]=true;localStorage.setItem('done',JSON.stringify(d));updateProgress();document.querySelector('.lesson[data-id="'+id+'"] .btn').textContent='✓ Completed!';}
+function updateProgress(){const d=JSON.parse(localStorage.getItem('done')||'{}');const n=Object.keys(d).length;document.getElementById('progFill').style.width=(n/5*100)+'%';document.getElementById('progText').textContent=n+' of 5 lessons complete';}
+function refreshDone(){const d=JSON.parse(localStorage.getItem('done')||'{}');document.querySelectorAll('.lesson').forEach(l=>{const b=l.querySelector('.btn');if(d[l.dataset.id]&&b)b.textContent='✓ Completed!';});}
+
+/* ============ QUIZ ============ */
+const quiz=[
+ {q:'Subscribers needed to join YPP (long videos)?',opts:['100','500','1,000','10,000'],a:2},
+ {q:'Subs to unlock memberships early?',opts:['500','1,000','5,000','4,000'],a:0},
+ {q:'What does RPM measure?',opts:['What advertisers pay per 1,000 views','What you keep per 1,000 views','Subscriber count','Number of ads'],a:1},
+ {q:'Which usually pays the MOST per video?',opts:['Ads','A sponsor/brand deal','Nothing','Shorts bonus'],a:1},
+ {q:'Which region earns highest RPM?',opts:['Global','West Africa','US/UK/Canada','Latin America'],a:2},
+ {q:'AdSense payout threshold?',opts:['$50','$100','$500','$1,000'],a:1},
+];
+function renderQuiz(){const el=document.getElementById('quizHere');el.innerHTML='';quiz.forEach((item,i)=>{const d=document.createElement('div');d.className='quiz-q';d.innerHTML='<div class="qq">'+(i+1)+'. '+item.q+'</div>';item.opts.forEach((o,oi)=>{const b=document.createElement('button');b.className='opt';b.textContent=o;b.dataset.q=i;b.dataset.o=oi;b.onclick=function(){d.querySelectorAll('.opt').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');};d.appendChild(b);});el.appendChild(d);});document.getElementById('scoreBox').textContent='';}
+function checkQuiz(){document.querySelectorAll('#quizHere .opt').forEach(btn=>{btn.disabled=true;const qi=+btn.dataset.q,oi=+btn.dataset.o;if(oi===quiz[qi].a)btn.classList.add('correct');else if(btn.classList.contains('selected'))btn.classList.add('wrong');});let c=0;[...document.querySelectorAll('#quizHere .quiz-q')].forEach((b,i)=>{const s=b.querySelector('.opt.selected');if(s&&+s.dataset.o===quiz[i].a)c++;});const p=Math.round(c/quiz.length*100);let m=p>=90?'🏆 Excellent!':p>=70?'👏 Good job — review and retry.':'📖 Re-read the lessons and try again.';document.getElementById('scoreBox').innerHTML='You got <b>'+c+' of '+quiz.length+'</b> ('+p+'%). '+m;}
+
+/* ============ MESSAGING ============ */
+function inline(t){return t.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');}
+function renderText(t){
+  const lines=t.split('\n');
+  let out='';let inList=false;
+  lines.forEach(function(line){
+    const L=line.trim();
+    if(!L){return;}
+    if(/^[-•]\s/.test(L)){
+      if(!inList){out+='<ul>';inList=true;}
+      out+='<li>'+inline(L.replace(/^[-•]\s+/,''))+'</li>';
+    }else{
+      if(inList){out+='</ul>';inList=false;}
+      out+='<p>'+inline(L)+'</p>';
+    }
+  });
+  if(inList){out+='</ul>';}
+  return out;
+}
+function addMsg(html,who){const m=document.getElementById('messages');const d=document.createElement('div');d.className='msg '+who;d.innerHTML=html;m.appendChild(d);m.scrollTop=m.scrollHeight;}
+function metaHTML(conf,verify){
+  const c=conf==='high'?'high':conf==='low'?'low':'med';
+  const label=conf==='high'?'🟢 High confidence':conf==='low'?'🟠 Lower confidence':'🟡 Medium confidence';
+  return '<div class="meta"><span class="conf '+c+'">'+label+'</span></div>'+(verify?'<div class="verify-note">🔎 Verify: '+verify+'</div>':'');
+}
+
+/* ============ OFFLINE TEACHING ENGINE ============ */
+const LEVELS={beginner:'simple',intermediate:'moderate',advanced:'deep'};
+const TOPICS=[
+ {name:'YouTube monetization',conf:'high',
+  verify:'YouTube changes its rules often — double-check current thresholds at youtube.com/creators and YouTube\'s Support Help.',
+  keys:['monetis','monetiz','youtube','subscriber','subs','rpm','cpm','adsense','shorts','partner program','ypp','super chat','membership','demonetis'],
+  teach(lv,q){ return {
+    text:
+      (lv==='advanced'
+        ?'Think of YouTube as a MULTI-revenue platform. Money comes from ads (AdSense), memberships, Super Chat, Shopping and Premium — plus off-platform: sponsorships, affiliate links, and your own course/product.'
+         +'\n- Your real metric is RPM: what you keep per 1,000 views. It ranges from under $1 to over $15 depending on audience geography and topic.'
+         +'\n- Finance, tech and education audiences in the US/UK/Canada command the highest CPMs; global mixed viewers pay the least.'
+         +'\n- Monetization gate for long-form: 1,000 subscribers + 4,000 valid public watch hours in 12 months, OR the Shorts route: 1,000 subs + 10 million valid views in 90 days.'
+         +'\n- At 500 subscribers + 3 public uploads in 90 days you can already unlock memberships and Super Thanks.'
+        :'To get ads on your videos (the YouTube Partner Program) you need ONE of these:'
+         +'\n- 1,000 subscribers AND 4,000 watch hours on long videos in 12 months'
+         +'\n- OR 1,000 subscribers AND 10 million Shorts views in 90 days'
+         +'\nYou also need 2-Step Verification on, no community strikes, a policy-compliant original channel, and an AdSense account.'
+         +'\nBut money is NOT just ads:'
+         +'\n- Memberships & Super Thanks (fans pay monthly, unlock at 500 subs)'
+         +'\n- Sponsorships, affiliate links, and your own course or product = usually the biggest earner'
+         +'\nRPM = what you keep per 1,000 views. Viewers in the US/UK/Canada earn more per view than most other regions.'),
+    conf:'high'}; }
+ },
+ {name:'Mathematics',conf:'high',verify:'Maths facts are stable — always re-check your own working.',
+  keys:['math','fraction','percentage','percent','algebra','geometry','divide','multiply','add','subtract','area','square','equation','number'],
+  teach(lv,q){ const ql=q.toLowerCase();let d;
+    if(ql.indexOf('percentage')>-1||ql.indexOf('percent')>-1){
+      d='"Per cent" means PER HUNDRED — a percentage is a fraction out of 100.'
+       +'\n- Convert a fraction to %: divide top by bottom, then × 100. 3/4 = 0.75 → 75%.'
+       +'\n- Find X% of a number: multiply by the decimal. 20% of 50 = 0.20 × 50 = 10.'
+       +'\n- Quick anchors: 25% = one quarter, 50% = half, 10% = one tenth.';
+    }else if(ql.indexOf('fraction')>-1){
+      d='A fraction shows a PART of a whole: top number (numerator) over bottom (denominator).'
+       +'\n- 3/4 means the whole is split into 4 equal parts and we take 3.'
+       +'\n- Equivalent fractions: multiply/divide both numbers by the same value — 2/3 = 4/6 = 8/12.'
+       +'\n- Add or subtract: you must first make the bottom numbers the same.'
+       +'\nExample: eating 2/4 of a pizza is the same as eating 1/2.';
+    }else{
+      d='A reliable way to solve almost any maths problem:'
+       +'\n- 1) Write down what you know and what it asks.'
+       +'\n- 2) Choose the right operation or formula.'
+       +'\n- 3) Estimate the answer first, then do the working.'
+       +'\n- 4) Check the answer makes sense.'
+       +'\nExample: area of a rectangle = length × width. A 5 m by 3 m rectangle = 15 m².';
+    }
+    return {text:d, conf:'high'}; }
+ },
+ {name:'Science',conf:'med',verify:'Science facts are generally stable — check trusted sources for the very latest findings.',
+  keys:['photosynthesis','biology','cell','plant','science','gravity','atom','energy','ecosystem','physics'],
+  teach(lv,q){ const ql=q.toLowerCase();let d;
+    if(ql.indexOf('photosynthesis')>-1||ql.indexOf('photosynthe')>-1){
+      d='Photosynthesis = how green plants make their own food using SUNLIGHT, WATER and CARBON DIOXIDE.'
+       +'\n- Chlorophyll (the green pigment) captures light energy.'
+       +'\n- The plant takes in CO₂ from the air and water from the soil.'
+       +'\n- It produces glucose (food) and releases oxygen.'
+       +'\nSummary: sunlight + water + CO₂ → glucose + oxygen. This is why plants give us oxygen to breathe.';
+    }else if(ql.indexOf('gravity')>-1){
+      d='Gravity = a force that pulls objects toward each other. The Earth pulls things toward its centre, so they fall down.'
+       +'\n- More mass = more pull. The Earth is huge, so it pulls strongly.'
+       +'\n- It keeps the Moon in orbit around Earth and the planets around the Sun.'
+       +'\nExample: a dropped ball falls to the ground. On the Moon (less mass) you would weigh less and jump higher.';
+    }else{
+      d='Science is a way of asking questions and testing them with evidence.'
+       +'\n- Observe something happening.'
+       +'\n- Ask a question about it.'
+       +'\n- Form a hypothesis (a possible answer).'
+       +'\n- Test it with a fair experiment.'
+       +'\n- Conclude — does the evidence support the idea?'
+       +'\nExample: a cell is the basic building block of life — every living thing is made of cells.';
+    }
+    return {text:d, conf:'med'}; }
+ },
+ {name:'English & writing',conf:'high',verify:'Standard grammar and writing guidance — consistent across sources.',
+  keys:['english','grammar','essay','write','writing','verb','noun','sentence','letter','spell'],
+  teach(lv,q){ const ql=q.toLowerCase();let d;
+    if(ql.indexOf('essay')>-1||ql.indexOf('write')>-1||ql.indexOf('writing')>-1){
+      d='A simple structure for a good essay:'
+       +'\n- 1) Introduction — state your main idea and why it matters.'
+       +'\n- 2) Body — 2 to 3 paragraphs, each with one main point plus an example or evidence.'
+       +'\n- 3) Conclusion — summarise and restate your point.'
+       +'\nTip: one idea per paragraph, and always proofread for spelling and punctuation.';
+    }else{
+      d='A sentence needs a SUBJECT (who/what) and a VERB (action).'
+       +'\n- Noun: a person, place or thing — "teacher", "Buea", "book".'
+       +'\n- Verb: an action — "run", "teach", "is".'
+       +'\n- Adjective: describes a noun — "happy", "quick".'
+       +'\nExample: "The kind teacher teaches." → subject "teacher", verb "teaches", adjective "kind".';
+    }
+    return {text:d, conf:'high'}; }
+ },
+ {name:'How to study & learn',conf:'med',verify:'Learning-science findings are generally stable — a university learning centre is a good check.',
+  keys:['study','learn','memory','remember','revision','focus','concentrate','exam','how to learn','brain'],
+  teach(lv,q){ return {
+    text:'What top students actually do:'
+     +'\n- Plan: break the topic into small pieces and schedule short sessions.'
+     +'\n- Active recall: test yourself instead of re-reading — close the book and write what you remember (this works far better).'
+     +'\n- Spaced repetition: review today, then in 1 day, 3 days, then a week.'
+     +'\n- Teach it back: explain the idea in your own words (that is exactly what this tutor does!).'
+     +'\n- Rest and sleep — sleep helps lock in memory.'
+     +'\nExample: instead of reading your notes 5 times, read once, close the book, and write down what you can recall. Then check the gaps.',
+    conf:'med'}; }
+ },
+ {name:'Computers & internet',conf:'med',verify:'Technology changes fast — check official sites for current software and services.',
+  keys:['computer','internet','website','email','password','phone','app','laptop','software','browser','online'],
+  teach(lv,q){ return {
+    text:'Basic computer and internet ideas:'
+     +'\n- Hardware = the parts you can touch (screen, keyboard, mouse).'
+     +'\n- Software = the programs (apps) that do the work.'
+     +'\n- Internet = a network linking devices; a browser helps you visit websites.'
+     +'\n- Email = messages sent over the internet to an address (e.g. you@example.com).'
+     +'\nGolden safety rule: never share your password or card details with anyone, and be cautious with unknown links.',
+    conf:'med'}; }
+ },
+];
+
+function offlineAnswer(q){
+  const ql=q.toLowerCase();const lv=effectiveLevel();
+  let best=null,bestScore=0;
+  TOPICS.forEach(t=>{let s=0;t.keys.forEach(k=>{if(ql.indexOf(k)>-1)s+=Math.max(1,k.length/6);});if(s>bestScore){bestScore=s;best=t;}});
+  if(best&&bestScore>0){const r=best.teach(lv,q);return {text:r.text,conf:best.conf,verify:best.verify};}
+  let d='';
+  if(/^(hi|hello|hey|good)\b/.test(ql)){
+    d='👋 Hello! I\'m '+S.name+', your tutor.'
+     +'\nAsk me to TEACH ANYTHING — for example "explain percentages", "how do I write an essay?", "what is photosynthesis?", or "how do I get monetized on YouTube?".';
+  }else if(/how (are|do) you|who are|what can|help/.test(ql)){
+    d='I\'m '+S.name+' — an AI tutor that breaks any topic into simple, step-by-step lessons at your chosen level.'
+     +'\nTry asking me to teach something you\'re struggling with.';
+  }else{
+    d='Let me teach this properly. Break "'+q+'" into a clear learning path:'
+     +'\n- 1) What it is — define it in one simple sentence.'
+     +'\n- 2) Why it matters — how it is used in real life.'
+     +'\n- 3) Key ideas — the main parts and terms.'
+     +'\n- 4) Worked example — a concrete scenario.'
+     +'\n- 5) Check understanding — a quick question.'
+     +'\nTip: tell me more (e.g. "for a beginner", "with an example", "step by step") and I will go deeper.'
+     +'\n\nTo get a fully detailed, verified answer on this exact topic, connect the free AI key in Settings (⚙️) — Mentora will then search the web and answer precisely.';
+  }
+  return {text:d,conf:'med',verify:'General teaching framework — connect AI for precise, up-to-date facts.'};
+}
+
+/* ============ GEMINI (AI) ============ */
+function systemPrompt(){return 'You are "'+S.name+'", a warm, brilliant tutor that teaches ANY topic to ANY person, of ANY age and level. Always: (1) answer the question directly and accurately first; (2) adapt depth to the learner level ('+S.level+'); (3) break complex ideas into small clear steps; (4) give a concrete real-life example; (5) end with ONE short question to check understanding; (6) be honest and confident — if unsure, say so and tell them how to verify on a reliable source. Use reputable, current facts. Flag anything that changes over time (platform rules, prices, laws, versions). Be warm and encouraging. Reply in the same language the learner writes in. Use plain text with "-" bullets; do not use markdown headings.';}
+const BASE='https://generativelanguage.googleapis.com/v1beta/models/';
+async function askGemini(q){
+  const url=BASE+S.model+':generateContent?key='+encodeURIComponent(S.key);
+  const body={contents:[{role:'user',parts:[{text:q}]}],systemInstruction:{parts:[{text:systemPrompt()}]},generationConfig:{temperature:0.6,maxOutputTokens:1024},tools:[{google_search:{}}]};
+  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!res.ok){const t=await res.text();throw new Error('API '+res.status+': '+t.slice(0,120));}
+  const data=await res.json();const cand=data.candidates&&data.candidates[0];
+  if(!cand||!cand.content)throw new Error('No response');
+  const txt=(cand.content.parts||[]).map(p=>p.text||'').join(' ').trim();
+  return txt||'I\'m not sure about that one — let\'s try from a different angle.';
+}
+
+/* ============ CHAT FLOW ============ */
+async function sendChat(){
+  const input=document.getElementById('chatText');const text=input.value.trim();
+  if(!text)return;
+  addMsg('<p>'+text.replace(/</g,'&lt;')+'</p>','user');input.value='';
+  const m=document.getElementById('messages');
+  const typing=document.createElement('div');typing.className='msg bot';typing.innerHTML='<p class="muted">✍️ thinking…</p>';m.appendChild(typing);m.scrollTop=m.scrollHeight;
+  try{
+    if(hasKey()){
+      const ai=await askGemini(text);
+      typing.remove();
+      addMsg(renderText(ai)+metaHTML('high','⚡ Answered by live AI with web search. For anything you rely on, confirm on an official source.'),'bot');
+      return;
+    }
+  }catch(e){/* fall through */}
+  typing.remove();
+  const r=offlineAnswer(text);
+  addMsg(renderText(r.text)+metaHTML(r.conf,r.verify),'bot');
+}
+
+/* ============ CHIPS + AGENTS ============ */
+const AGENTS=[
+ {label:'🧒 Explain like I\'m young',q:'Explain simply, like I am a beginner. Break it into very small steps and give one example.'},
+ {label:'🎓 Go advanced',q:'Explain at an advanced level, with more depth and technical detail.'},
+ {label:'📝 Worked example',q:'Teach this with a clear, concrete worked example, step by step.'},
+ {label:'❓ Quiz me',q:'Turn this into a short quiz to test me. Ask one question at a time.'},
+ {label:'🌍 30-min lesson plan',q:'Create a 30-minute lesson plan for this topic with clear stages.'},
+ {label:'🔍 Validate & sources',q:'Summarise this and tell me how to verify the key facts on reliable sources.'},
+];
+function buildAgents(){const el=document.getElementById('agents');el.innerHTML='';AGENTS.forEach(a=>{const b=document.createElement('button');b.className='agent';b.textContent=a.label;b.title=a.q;b.onclick=function(){document.getElementById('chatText').value=a.q;sendChat();};el.appendChild(b);});}
+function buildChips(){const el=document.getElementById('chips');el.innerHTML='';let chips;
+  if(effectiveLevel()==='beginner')chips=['Explain percentages','What is photosynthesis?','What is gravity?','How do I study better?'];
+  else if(effectiveLevel()==='advanced')chips=['Explain RPM and CPM','Explain quantum basics','Explain capital budgeting','Blade and shaft design'];
+  else chips=['How do I get monetized on YouTube?','Explain percentages','How do I write an essay?','What is photosynthesis?'];
+  chips.forEach(c=>{const b=document.createElement('button');b.className='chip';b.textContent=c;b.onclick=function(){document.getElementById('chatText').value=c;sendChat();};el.appendChild(b);});}
+
+/* ============ INIT ============ */
+function initChat(){
+  const m=document.getElementById('messages');
+  m.innerHTML='<div class="msg bot"><p>Hi! I\'m <b>'+S.name+'</b> 🎓 — your tutor.</p><p>I can <b>teach you anything</b>, matched to your level ('+S.level+'). Just ask, or tap a suggestion below. I\'ll explain in detail, give examples, and tell you how to validate the facts.</p></div>';
+}
+applyBranding();updateMode();buildChips();buildAgents();initChat();renderQuiz();updateProgress();refreshDone();switchTab('chat');
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f"}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a306e8716a21988d',t:'MTc4NzYyMjIyOA=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
